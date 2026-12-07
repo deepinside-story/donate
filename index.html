@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>สนับสนุน deepinside.story</title>
+<meta name="description" content="ร่วมสนับสนุนช่อง deepinside.story ผ่าน TrueMoney หรือพร้อมเพย์">
+<meta name="theme-color" content="#F6F7FB">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- set theme before first paint (no flash) -->
+<script>
+  (() => {
+    const saved = localStorage.getItem('theme');
+    const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.classList.toggle('dark', dark);
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: { extend: {
+      fontFamily: { sans: ['Prompt', 'system-ui', 'sans-serif'] },
+      colors: {
+        ember: { 50:'#FFF9DB', 100:'#FFF0A8', 400:'#FFD82E', 500:'#FCD203', 600:'#F9AF00', 800:'#6B5200' },  // เหลืองโลโก้
+        navy:  { 50:'#EBF0F9', 100:'#D6E0F2', 400:'#6F8FC7', 500:'#375992', 600:'#2A4677', 700:'#0E2456', 800:'#041844' }, // น้ำเงิน/กรมโลโก้
+        coal:  { 600:'#34363C', 700:'#24262B', 800:'#151619', 900:'#0A0A0C' }                // ดำ
+      }
+    } }
+  };
+</script>
+<style type="text/tailwindcss">
+  @layer components {
+    .card      { @apply rounded-3xl border border-slate-200/80 bg-white dark:border-white/5 dark:bg-coal-800; }
+    .label     { @apply text-[13px] font-medium text-slate-500 dark:text-slate-400; }
+    .btn       { @apply inline-flex items-center justify-center gap-2 rounded-2xl font-semibold transition active:scale-[.97] focus:outline-none focus-visible:ring-4 focus-visible:ring-ember-500/30; }
+    .btn-primary { @apply btn bg-ember-500 py-4 text-[17px] text-coal-900 hover:bg-ember-400; }
+    .btn-soft  { @apply btn bg-navy-50 py-3.5 text-navy-700 hover:bg-navy-100 dark:bg-coal-700 dark:text-white dark:hover:bg-coal-600; }
+    .chip      { @apply btn border-2 border-slate-200 bg-white py-3 text-lg text-slate-700 hover:border-ember-400
+                        dark:border-coal-700 dark:bg-coal-900 dark:text-slate-200
+                        aria-pressed:border-ember-500 aria-pressed:bg-ember-500 aria-pressed:text-coal-900; }
+    .nav-side  { @apply flex items-center gap-3 rounded-2xl px-4 py-3 font-medium text-slate-600 transition hover:bg-slate-100
+                        dark:text-slate-300 dark:hover:bg-coal-700
+                        aria-[current=page]:bg-navy-50 aria-[current=page]:text-navy-600
+                        dark:aria-[current=page]:bg-ember-500/15 dark:aria-[current=page]:text-ember-400; }
+    .nav-bot   { @apply flex flex-1 flex-col items-center gap-1 pt-2 pb-1 text-[11px] font-medium text-slate-500 transition dark:text-slate-400
+                        aria-[current=page]:text-navy-600 dark:aria-[current=page]:text-ember-400; }
+    .nav-bot .pill { @apply flex h-8 w-14 items-center justify-center rounded-full transition; }
+    .nav-bot[aria-current=page] .pill { @apply bg-navy-50 dark:bg-ember-500/15; }
+    .icon      { @apply h-6 w-6 shrink-0; }
+  }
+</style>
+<style>
+  body { -webkit-tap-highlight-color: transparent; }
+  .view { animation: in .28s ease-out; }
+  @keyframes in { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
+  .sheet { animation: up .3s cubic-bezier(.2,.9,.3,1.1); }
+  @keyframes up { from { transform:translateY(40px); opacity:0 } to { transform:none; opacity:1 } }
+  #toast { transition: opacity .25s, transform .25s; }
+  #toast.hide { opacity:0; transform:translate(-50%,12px); pointer-events:none; }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+</style>
+</head>
+<body class="min-h-screen bg-[#F6F7FB] font-sans text-coal-900 antialiased transition-colors dark:bg-coal-900 dark:text-white">
+
+<!-- ================= SVG icon sprite ================= -->
+<svg class="hidden" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M17 14h.01"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></symbol>
+</svg>
+
+<!-- ================= Desktop sidebar ================= -->
+<aside class="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-slate-200/80 bg-white px-5 py-6 dark:border-white/5 dark:bg-coal-800 lg:flex">
+  <a href="#home" class="flex items-center gap-3 px-2">
+    <img src="logo.png" alt="deepinside.story" class="h-11 w-11 rounded-xl" width="44" height="44">
+    <div>
+      <div class="text-lg font-bold leading-tight">deepinside<span class="text-navy-500 dark:text-ember-500">.story</span></div>
+      <div class="text-xs text-slate-500 dark:text-slate-400">Support the channel</div>
+    </div>
+  </a>
+  <nav class="mt-8 flex flex-col gap-1" aria-label="เมนูหลัก">
+    <a class="nav-side" href="#home"      data-nav="home"><svg class="icon"><use href="#i-home"/></svg>หน้าแรก</a>
+    <a class="nav-side" href="#truemoney" data-nav="truemoney"><svg class="icon"><use href="#i-wallet"/></svg>TrueMoney</a>
+    <a class="nav-side" href="#promptpay" data-nav="promptpay"><svg class="icon"><use href="#i-qr"/></svg>พร้อมเพย์</a>
+    <a class="nav-side" href="#help"      data-nav="help"><svg class="icon"><use href="#i-help"/></svg>วิธีโอน</a>
+  </nav>
+  <div class="mt-auto">
+    <button class="theme-toggle btn-soft w-full" type="button">
+      <svg class="icon h-5 w-5 dark:hidden"><use href="#i-moon"/></svg><svg class="icon hidden h-5 w-5 dark:block"><use href="#i-sun"/></svg>
+      <span class="dark:hidden">โหมดมืด</span><span class="hidden dark:inline">โหมดสว่าง</span>
+    </button>
+    <p class="mt-4 px-2 text-xs leading-relaxed text-slate-400">ขอบคุณที่อยู่ด้วยกันในทุกเรื่องเล่า 💛</p>
+  </div>
+</aside>
+
+<!-- ================= Mobile top app bar ================= -->
+<header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-[#F6F7FB]/90 px-4 py-3 backdrop-blur dark:border-white/5 dark:bg-coal-900/90 lg:hidden">
+  <a href="#home" class="flex items-center gap-2.5">
+    <img src="logo.png" alt="deepinside.story" class="h-9 w-9 rounded-[10px]" width="36" height="36">
+    <span class="text-[17px] font-bold">deepinside<span class="text-navy-500 dark:text-ember-500">.story</span></span>
+  </a>
+  <button class="theme-toggle flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-coal-800 dark:text-slate-200 dark:ring-white/10" type="button" aria-label="สลับโหมดมืด/สว่าง">
+    <svg class="h-5 w-5 dark:hidden"><use href="#i-moon"/></svg><svg class="hidden h-5 w-5 dark:block"><use href="#i-sun"/></svg>
+  </button>
+</header>
+
+<!-- ================= Main ================= -->
+<main class="px-4 pb-28 pt-4 lg:ml-72 lg:px-10 lg:pb-12 lg:pt-10">
+  <div class="mx-auto max-w-md lg:max-w-4xl">
+
+    <!-- ===== HOME ===== -->
+    <section data-view="home" class="view">
+      <div class="relative overflow-hidden rounded-3xl bg-coal-900 p-6 text-white ring-1 ring-white/5 dark:bg-navy-800 lg:p-10">
+        <div class="relative flex items-center gap-3">
+          <img src="logo.png" alt="" aria-hidden="true" class="h-14 w-14 rounded-2xl ring-1 ring-white/10" width="56" height="56">
+          <div>
+            <div class="font-semibold">deepinside<span class="text-ember-500">.story</span></div>
+            <div class="text-xs text-white/60">Support the channel</div>
+          </div>
+        </div>
+        <h1 class="relative mt-5 text-[28px] font-bold leading-tight lg:text-4xl">ขอบคุณที่รอดู<br>ตอนต่อไปด้วยกันนะ</h1>
+        <p class="relative mt-3 max-w-lg text-[15px] leading-relaxed text-white/80 lg:text-base">
+          ทุกคอมเมนต์ ทุกการรอ คือแรงให้ทำต่อจริงๆ ถ้าอยากช่วยให้ตอนใหม่ออกไวขึ้น
+          ร่วมสนับสนุนค่าเครื่องมือทำคลิปได้ที่นี่ จะเท่าไหร่ก็มีความหมายมาก
+        </p>
+        <a href="#truemoney" class="btn relative mt-5 bg-ember-500 px-6 py-3.5 text-coal-900 hover:bg-ember-400">ร่วมสนับสนุนเลย <svg class="h-5 w-5"><use href="#i-right"/></svg></a>
+      </div>
+
+      <h2 class="mt-7 px-1 text-lg font-semibold">เลือกช่องทางสนับสนุน</h2>
+      <div class="mt-3 grid gap-3 lg:grid-cols-2">
+        <a href="#truemoney" class="card group flex items-center gap-4 p-4 transition hover:border-ember-400">
+          <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-ember-100 text-ember-800 dark:bg-ember-500/15 dark:text-ember-400"><svg class="h-7 w-7"><use href="#i-wallet"/></svg></span>
+          <span class="flex-1">
+            <span class="block font-semibold">TrueMoney</span>
+            <span class="block text-sm text-slate-500 dark:text-slate-400">เลือกยอด 20 · 50 · 100 · 300 แล้วสแกน</span>
+          </span>
+          <svg class="h-5 w-5 text-slate-400 transition group-hover:translate-x-1"><use href="#i-right"/></svg>
+        </a>
+        <a href="#promptpay" class="card group flex items-center gap-4 p-4 transition hover:border-ember-400">
+          <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-navy-50 text-navy-500 dark:bg-navy-500/25 dark:text-navy-100"><svg class="h-7 w-7"><use href="#i-qr"/></svg></span>
+          <span class="flex-1">
+            <span class="block font-semibold">พร้อมเพย์</span>
+            <span class="block text-sm text-slate-500 dark:text-slate-400">ใส่ยอดเองได้ สแกนจากแอปธนาคารไหนก็ได้</span>
+          </span>
+          <svg class="h-5 w-5 text-slate-400 transition group-hover:translate-x-1"><use href="#i-right"/></svg>
+        </a>
+      </div>
+
+      <div class="card mt-3 p-5">
+        <h3 class="font-semibold">เงินสนับสนุนไปไหน?</h3>
+        <ul class="mt-3 space-y-3 text-[15px] text-slate-600 dark:text-slate-300">
+          <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ember-500 text-xs font-bold text-coal-900">1</span><span>ค่าเครื่องมือ AI ที่ใช้ทำภาพ เสียง และตัดต่อแต่ละตอน</span></li>
+          <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ember-500 text-xs font-bold text-coal-900">2</span><span>อัปเกรดโควตาให้ทำงานได้ต่อเนื่อง ไม่ต้องรอ</span></li>
+          <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ember-500 text-xs font-bold text-coal-900">3</span><span>ตอนใหม่ออกเร็วขึ้น และบ่อยขึ้น</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===== TRUEMONEY ===== -->
+    <section data-view="truemoney" class="view hidden">
+      <div class="mb-4 px-1">
+        <h1 class="text-2xl font-bold">TrueMoney</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">เลือกยอด แล้วสแกนด้วยแอป TrueMoney หรือแอปธนาคาร</p>
+      </div>
+      <div class="grid gap-4 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+        <div class="card p-4">
+          <div class="label">ยอดสนับสนุน</div>
+          <div id="tmAmounts" class="mt-2 grid grid-cols-4 gap-2"></div>
+          <div class="mt-4 rounded-2xl bg-slate-50 p-4 text-center dark:bg-coal-900">
+            <div class="label">ยอดที่เลือก</div>
+            <div id="tmTotal" class="mt-1 text-3xl font-bold text-navy-500 dark:text-ember-500"></div>
+          </div>
+          <div class="mt-4 hidden flex-col gap-2 lg:flex" data-actions></div>
+        </div>
+        <div class="card overflow-hidden p-3">
+          <img id="tmImg" alt="QR TrueMoney" class="mx-auto w-full rounded-2xl bg-white" width="1320" height="1447">
+        </div>
+        <div class="flex flex-col gap-2 lg:hidden" data-actions></div>
+      </div>
+    </section>
+
+    <!-- ===== PROMPTPAY ===== -->
+    <section data-view="promptpay" class="view hidden">
+      <div class="mb-4 px-1">
+        <h1 class="text-2xl font-bold">พร้อมเพย์</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">ใส่ยอดเอง แล้วสแกนด้วยแอปธนาคารไหนก็ได้</p>
+      </div>
+      <div class="grid gap-4 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+        <div class="card p-4">
+          <label for="ppAmount" class="label">ใส่ยอดเงิน (บาท)</label>
+          <div class="mt-2 flex items-center gap-2 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 transition focus-within:border-ember-500 dark:border-coal-700 dark:bg-coal-900">
+            <span class="text-2xl font-semibold text-navy-500 dark:text-ember-500">฿</span>
+            <input id="ppAmount" inputmode="decimal" autocomplete="off" placeholder="0.00"
+                   class="w-full bg-transparent text-2xl font-bold outline-none placeholder:text-slate-300 dark:placeholder:text-coal-600">
+          </div>
+          <div id="ppQuick" class="mt-3 grid grid-cols-4 gap-2"></div>
+          <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">เว้นว่างไว้ = ไปใส่ยอดเองในแอปธนาคาร</p>
+          <div class="mt-4 hidden flex-col gap-2 lg:flex" data-actions></div>
+        </div>
+        <div class="card overflow-hidden p-3">
+          <canvas id="ppCard" width="1080" height="1400" class="w-full rounded-2xl" aria-label="QR พร้อมเพย์"></canvas>
+        </div>
+        <div class="flex flex-col gap-2 lg:hidden" data-actions></div>
+      </div>
+    </section>
+
+    <!-- ===== HELP ===== -->
+    <section data-view="help" class="view hidden">
+      <div class="mb-4 px-1">
+        <h1 class="text-2xl font-bold">วิธีโอน</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">ทำได้ใน 3 ขั้น หรือคัดลอกเลขไปโอนเอง</p>
+      </div>
+      <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div class="card p-5">
+          <h3 class="font-semibold">สแกน QR จากรูปในเครื่อง</h3>
+          <ol class="mt-4 space-y-4 text-[15px] text-slate-600 dark:text-slate-300">
+            <li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-700 text-sm font-bold text-white dark:bg-navy-500">1</span><span>เลือกยอดในหน้า TrueMoney หรือพร้อมเพย์ แล้วกด <b>บันทึกรูป QR</b></span></li>
+            <li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-700 text-sm font-bold text-white dark:bg-navy-500">2</span><span>เปิดแอปธนาคารหรือแอป TrueMoney → กด <b>สแกน</b> → เลือก <b>รูปภาพ / อัลบั้ม</b></span></li>
+            <li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-700 text-sm font-bold text-white dark:bg-navy-500">3</span><span>เลือกรูป QR ตรวจชื่อบัญชี <b>ALHAKIM ABDULLAH</b> (บางแอปแสดงเป็นชื่อภาษาไทย) แล้วยืนยัน</span></li>
+          </ol>
+          <p class="mt-4 rounded-2xl bg-ember-50 p-3 text-sm text-ember-800 dark:bg-ember-500/10 dark:text-ember-400">
+            เปิดจาก TikTok / IG / LINE แล้วบันทึกรูปไม่ได้? กด ⋯ มุมขวาบน → เปิดในเบราว์เซอร์
+          </p>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-semibold">คัดลอกเลขไปโอนเอง</h3>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">ชื่อบัญชี: <b class="text-coal-900 dark:text-white">ALHAKIM ABDULLAH</b></p>
+          <div class="mt-4 space-y-3">
+            <div class="flex items-center gap-3 rounded-2xl bg-slate-50 p-3 dark:bg-coal-900">
+              <div class="min-w-0 flex-1"><div class="label">พร้อมเพย์ e-Wallet ID · โอนจากแอปธนาคาร</div><div class="truncate text-lg font-semibold tracking-wide">140000936193998</div></div>
+              <button class="copy btn h-11 w-11 shrink-0 bg-ember-500 text-coal-900 hover:bg-ember-400" data-copy="140000936193998" data-label="เลข e-Wallet ID" aria-label="คัดลอกเลข e-Wallet ID"><svg class="h-5 w-5"><use href="#i-copy"/></svg></button>
+            </div>
+            <div class="flex items-center gap-3 rounded-2xl bg-slate-50 p-3 dark:bg-coal-900">
+              <div class="min-w-0 flex-1"><div class="label">เบอร์ TrueMoney · โอนจากแอป TrueMoney</div><div class="truncate text-lg font-semibold tracking-wide">093-619-3998</div></div>
+              <button class="copy btn h-11 w-11 shrink-0 bg-ember-500 text-coal-900 hover:bg-ember-400" data-copy="0936193998" data-label="เบอร์ TrueMoney" aria-label="คัดลอกเบอร์ TrueMoney"><svg class="h-5 w-5"><use href="#i-copy"/></svg></button>
+            </div>
+          </div>
+          <button class="btn-primary mt-4 w-full" data-done>โอนเรียบร้อยแล้ว / แจ้งสนับสนุน</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= Mobile bottom navigation ================= -->
+<nav class="pb-safe fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200/80 bg-white/95 backdrop-blur dark:border-white/5 dark:bg-coal-800/95 lg:hidden" aria-label="เมนูหลัก">
+  <a class="nav-bot" href="#home"      data-nav="home"><span class="pill"><svg class="icon"><use href="#i-home"/></svg></span>หน้าแรก</a>
+  <a class="nav-bot" href="#truemoney" data-nav="truemoney"><span class="pill"><svg class="icon"><use href="#i-wallet"/></svg></span>TrueMoney</a>
+  <a class="nav-bot" href="#promptpay" data-nav="promptpay"><span class="pill"><svg class="icon"><use href="#i-qr"/></svg></span>พร้อมเพย์</a>
+  <a class="nav-bot" href="#help"      data-nav="help"><span class="pill"><svg class="icon"><use href="#i-help"/></svg></span>วิธีโอน</a>
+</nav>
+
+<!-- shared action buttons (cloned into each [data-actions] slot) -->
+<template id="actionsTpl">
+  <button class="btn-soft w-full" data-save><svg class="h-5 w-5"><use href="#i-down"/></svg>บันทึกรูป QR</button>
+  <button class="btn-primary w-full" data-done>โอนเรียบร้อยแล้ว / แจ้งสนับสนุน</button>
+</template>
+
+<!-- ================= Thank-you sheet ================= -->
+<div id="thanks" class="fixed inset-0 z-50 hidden items-end justify-center bg-coal-900/60 lg:items-center lg:p-6" role="dialog" aria-modal="true" aria-labelledby="thanksTitle">
+  <div class="sheet pb-safe w-full max-w-md rounded-t-[28px] bg-white p-6 text-center dark:bg-coal-800 lg:rounded-[28px]">
+    <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-200 dark:bg-coal-600 lg:hidden"></div>
+    <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-ember-500 text-coal-900">
+      <svg class="h-10 w-10"><use href="#i-check"/></svg>
+    </div>
+    <h3 id="thanksTitle" class="mt-5 text-2xl font-bold">ขอบคุณจากใจเลยนะ 💛</h3>
+    <p class="mt-3 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
+      การสนับสนุนของคุณช่วยให้ <b class="text-navy-500 dark:text-ember-500">deepinside.story</b> ได้เล่าเรื่องต่อไปอีกหลายตอน
+      ทุกบาทจะไปเป็นเครื่องมือทำคลิปตอนใหม่ เจอกันในตอนต่อไปนะ
+    </p>
+    <p id="thanksAmt" class="mt-4 hidden rounded-2xl bg-slate-50 py-2.5 text-sm font-medium dark:bg-coal-900"></p>
+    <button id="homeBtn" class="btn-primary mt-5 w-full">กลับหน้าแรก</button>
+  </div>
+</div>
+
+<!-- long-press save (in-app browsers block downloads) -->
+<div id="saveModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-coal-900/70 p-5">
+  <div class="sheet w-full max-w-sm rounded-[28px] bg-white p-4 text-center dark:bg-coal-800">
+    <p class="font-semibold">กดค้างที่รูป แล้วเลือก "บันทึกรูปภาพ"</p>
+    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">ถ้าไม่มีให้เลือก กด ⋯ มุมขวาบน → เปิดในเบราว์เซอร์</p>
+    <img id="saveImg" alt="QR สำหรับบันทึก" class="mt-3 w-full rounded-2xl bg-white ring-1 ring-slate-200 dark:ring-0">
+    <button id="saveClose" class="btn-soft mt-3 w-full">ปิด</button>
+  </div>
+</div>
+
+<div id="toast" class="hide fixed bottom-24 left-1/2 z-[60] w-[88%] max-w-sm -translate-x-1/2 rounded-2xl bg-coal-900 px-4 py-3 text-center text-[15px] text-white shadow-lg dark:bg-white dark:text-coal-900 lg:bottom-8" role="status"></div>
+
+<script>
+/* ============================================================
+   ตั้งค่า: เปลี่ยนลิงก์รูป QR ของแต่ละยอดได้ที่นี่ที่เดียว
+   (ใส่ path ในโฟลเดอร์ หรือ URL เต็มก็ได้ เพิ่ม/ลบยอดได้เลย)
+   ============================================================ */
+const TRUEMONEY_QR = [
+  { amount: 20,   img: 'qr/truemoney-20.jpg' },
+  { amount: 50,   img: 'qr/truemoney-50.jpg' },
+  { amount: 100,  img: 'qr/truemoney-100.jpg' },
+  { amount: 300,  img: 'qr/truemoney-300.jpg' },
+  { amount: null, img: 'qr/truemoney-open.jpg', label: 'ยอดอื่น (ใส่เองในแอป)' }
+];
+const DEFAULT_TM = 50;
+const PP_QUICK = [20, 50, 100, 300];          // ปุ่มลัดในหน้าพร้อมเพย์
+const WALLET_ID = '140000936193998';          // PromptPay e-Wallet ID (15 หลัก)
+const ACCOUNT_NAME = 'ALHAKIM ABDULLAH';
+const MAX_AMOUNT = 999999.99;
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const fmt = n => n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* ================= Theme ================= */
+function syncThemeMeta() {
+  document.querySelector('meta[name=theme-color]').content =
+    document.documentElement.classList.contains('dark') ? '#0A0A0C' : '#F6F7FB';
+}
+$$('.theme-toggle').forEach(b => b.addEventListener('click', () => {
+  const dark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('theme', dark ? 'dark' : 'light');
+  syncThemeMeta();
+}));
+syncThemeMeta();
+
+/* ================= Router (hash) ================= */
+const VIEWS = ['home', 'truemoney', 'promptpay', 'help'];
+let view = 'home';
+function route() {
+  const v = location.hash.slice(1);
+  view = VIEWS.includes(v) ? v : 'home';
+  $$('[data-view]').forEach(s => s.classList.toggle('hidden', s.dataset.view !== view));
+  $$('[data-nav]').forEach(a => a.dataset.nav === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (view === 'promptpay') renderPP();
+  window.scrollTo({ top: 0 });
+}
+addEventListener('hashchange', route);
+
+/* ================= Shared action buttons ================= */
+$$('[data-actions]').forEach(slot => slot.appendChild($('#actionsTpl').content.cloneNode(true)));
+
+/* ================= TrueMoney (prepared images) ================= */
+let tmSel = TRUEMONEY_QR.find(q => q.amount === DEFAULT_TM) || TRUEMONEY_QR[0];
+TRUEMONEY_QR.forEach(q => { new Image().src = q.img; });             // preload
+TRUEMONEY_QR.forEach(q => {
+  const b = document.createElement('button');
+  b.className = 'chip' + (q.amount ? '' : ' col-span-4 py-2.5 text-[15px]');
+  b.textContent = q.label || q.amount;
+  b.onclick = () => { tmSel = q; renderTM(); };
+  q.btn = b; $('#tmAmounts').appendChild(b);
+});
+function renderTM() {
+  TRUEMONEY_QR.forEach(q => q.btn.setAttribute('aria-pressed', q === tmSel));
+  $('#tmImg').src = tmSel.img;
+  $('#tmTotal').textContent = tmSel.amount ? '฿ ' + fmt(tmSel.amount) : 'ใส่ยอดเองในแอป';
+  $('#tmTotal').classList.toggle('text-xl', !tmSel.amount);
+}
+
+/* ================= PromptPay (EMVCo payload) ================= */
+const tlv = (id, v) => id + String(v.length).padStart(2, '0') + v;
+function crc16(str) {                          // CRC-16/CCITT-FALSE: poly 0x1021, init 0xFFFF
+  let crc = 0xFFFF;
+  for (let i = 0; i < str.length; i++) {
+    crc ^= str.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+function promptPayPayload(walletId, amount) {
+  const hasAmt = amount != null && amount > 0;
+  let p = tlv('00', '01')
+        + tlv('01', hasAmt ? '12' : '11')
+        + tlv('29', tlv('00', 'A000000677010111') + tlv('03', walletId))   // sub-tag 03 = e-Wallet ID
+        + tlv('58', 'TH');
+  if (hasAmt) p += tlv('54', amount.toFixed(2));
+  p += tlv('53', '764') + '6304';
+  return p + crc16(p);
+}
+
+let ppAmt = null;
+const inp = $('#ppAmount');
+const quick = PP_QUICK.map(a => {
+  const b = document.createElement('button');
+  b.className = 'chip py-2.5 text-base'; b.textContent = a;
+  b.onclick = () => { inp.value = a; onAmount(); };
+  $('#ppQuick').appendChild(b); return b;
+});
+function onAmount() {
+  let v = inp.value.replace(/[^\d.]/g, '');
+  const i = v.indexOf('.');
+  if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2);   // max 2 decimals
+  v = v.replace(/^0+(?=\d)/, '');
+  if (Number(v) > MAX_AMOUNT) v = String(MAX_AMOUNT);
+  inp.value = v;
+  ppAmt = Number(v) > 0 ? Math.round(Number(v) * 100) / 100 : null;
+  quick.forEach((b, k) => b.setAttribute('aria-pressed', ppAmt === PP_QUICK[k]));
+  renderPP();
+}
+inp.addEventListener('input', onAmount);
+
+/* flat QR card (same in both themes: it is the saved image) */
+/* logo inlined as data URI so the canvas stays exportable even from file:// */
+const LOGO_IMG = new Image();
+LOGO_IMG.src = 'data:image/webp;base64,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';
+LOGO_IMG.onload = () => renderPP();
+const cv = $('#ppCard'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+function renderPP() {
+  const payload = promptPayPayload(WALLET_ID, ppAmt);
+  cv.dataset.payload = payload;
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  // black header with the channel logo
+  ctx.fillStyle = '#0A0A0C'; ctx.fillRect(0, 0, W, 200);
+  if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) {
+    ctx.save(); rr(52, 40, 120, 120, 26); ctx.clip(); ctx.drawImage(LOGO_IMG, 52, 40, 120, 120); ctx.restore();
+  }
+  ctx.textAlign = 'left'; ctx.font = '700 52px Prompt';
+  ctx.fillStyle = '#fff'; ctx.fillText('deepinside', 200, 98);
+  ctx.fillStyle = '#FCD203'; ctx.fillText('.story', 200 + ctx.measureText('deepinside').width, 98);
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '400 30px Prompt';
+  ctx.fillText('สแกนเพื่อสนับสนุนช่อง · พร้อมเพย์', 200, 145);
+  ctx.fillStyle = '#FCD203'; ctx.fillRect(0, 200, W, 12);
+  // QR
+  const qr = qrcode(0, 'M'); qr.addData(payload); qr.make();
+  const n = qr.getModuleCount(), quiet = 3;
+  const cell = Math.floor(760 / (n + quiet * 2)), qs = cell * (n + quiet * 2);
+  const qx = Math.round((W - qs) / 2), qy = 262;
+  ctx.fillStyle = '#F1F3F8'; rr(qx - 24, qy - 24, qs + 48, qs + 48, 36); ctx.fill();
+  ctx.fillStyle = '#fff'; rr(qx, qy, qs, qs, 16); ctx.fill();
+  ctx.fillStyle = '#111318';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
+    if (qr.isDark(r, c)) ctx.fillRect(qx + (c + quiet) * cell, qy + (r + quiet) * cell, cell, cell);
+  // amount + name
+  ctx.textAlign = 'center';
+  let y = qy + qs + 100;
+  ctx.fillStyle = '#64748B'; ctx.font = '400 32px Prompt'; ctx.fillText('ยอดสนับสนุน', W / 2, y);
+  y += 92;
+  if (ppAmt) { ctx.fillStyle = '#375992'; ctx.font = '700 88px Prompt'; ctx.fillText('฿ ' + fmt(ppAmt), W / 2, y); }
+  else { ctx.fillStyle = '#111318'; ctx.font = '700 54px Prompt'; ctx.fillText('ใส่ยอดเองในแอป', W / 2, y - 16); }
+  y += 50;
+  ctx.fillStyle = '#E2E8F0'; ctx.fillRect(140, y, W - 280, 3);
+  y += 70;
+  ctx.fillStyle = '#111318'; ctx.font = '600 44px Prompt'; ctx.fillText(ACCOUNT_NAME, W / 2, y);
+  y += 48;
+  ctx.fillStyle = '#64748B'; ctx.font = '400 28px Prompt';
+  ctx.fillText('พร้อมเพย์ e-Wallet ' + WALLET_ID, W / 2, y);
+}
+
+/* ================= Toast ================= */
+let tt;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(() => t.classList.add('hide'), 2600); }
+
+/* ================= Modals ================= */
+const openModal = id => { const m = $(id); m.classList.remove('hidden'); m.classList.add('flex'); };
+const closeModal = id => { const m = $(id); m.classList.add('hidden'); m.classList.remove('flex'); };
+$('#saveClose').onclick = () => closeModal('#saveModal');
+['#thanks', '#saveModal'].forEach(id => $(id).addEventListener('click', e => { if (e.target.id === id.slice(1)) closeModal(id); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal('#thanks'); closeModal('#saveModal'); } });
+
+/* ================= Save QR image ================= */
+const ua = navigator.userAgent;
+const inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Bytedance|Twitter|MicroMessenger/i.test(ua);
+const mobile = /Android|iPhone|iPad|iPod/i.test(ua);
+async function currentQR() {
+  if (view === 'promptpay') {
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    return { blob, url: cv.toDataURL('image/png'), name: `deepinside-promptpay-${ppAmt ? ppAmt + 'thb' : 'open'}.png` };
+  }
+  const blob = await (await fetch(tmSel.img)).blob();
+  return { blob, url: tmSel.img, name: `deepinside-truemoney-${tmSel.amount || 'open'}.jpg` };
+}
+async function saveQR() {
+  let q;
+  try { q = await currentQR(); }
+  catch { $('#saveImg').src = tmSel.img; openModal('#saveModal'); return; }    // e.g. opened as file://
+  if (inApp) { $('#saveImg').src = q.url; openModal('#saveModal'); return; }
+  const file = new File([q.blob], q.name, { type: q.blob.type });
+  if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(q.blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: q.name });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast('บันทึกรูป QR แล้ว เปิดแอปแล้วสแกนจากอัลบั้มได้เลย');
+}
+
+/* ================= Copy ================= */
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: t });
+    ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, 99);
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  }
+}
+
+/* ================= Click delegation ================= */
+document.addEventListener('click', async e => {
+  const save = e.target.closest('[data-save]'), done = e.target.closest('[data-done]'), copy = e.target.closest('.copy');
+  if (save) saveQR();
+  if (done) {
+    const a = view === 'truemoney' ? tmSel.amount : view === 'promptpay' ? ppAmt : null;
+    const el = $('#thanksAmt');
+    el.textContent = a ? `ยอดสนับสนุน ฿ ${fmt(a)} ผ่าน${view === 'truemoney' ? ' TrueMoney' : 'พร้อมเพย์'}` : '';
+    el.classList.toggle('hidden', !a);
+    openModal('#thanks');
+  }
+  if (copy) {
+    if (await copyText(copy.dataset.copy)) {
+      toast(`คัดลอก${copy.dataset.label} แล้ว`);
+      copy.querySelector('use').setAttribute('href', '#i-check');
+      setTimeout(() => copy.querySelector('use').setAttribute('href', '#i-copy'), 1600);
+    } else toast('คัดลอกไม่สำเร็จ กดค้างที่ตัวเลขเพื่อคัดลอกแทนนะ');
+  }
+});
+$('#homeBtn').addEventListener('click', () => {
+  closeModal('#thanks');
+  inp.value = ''; onAmount();
+  tmSel = TRUEMONEY_QR.find(q => q.amount === DEFAULT_TM) || TRUEMONEY_QR[0]; renderTM();
+  location.hash = '#home';
+});
+
+/* ================= Start ================= */
+renderTM(); renderPP(); route();
+Promise.all(['700 52px Prompt', '600 44px Prompt', '400 30px Prompt'].map(f => document.fonts.load(f))).then(renderPP).catch(() => {});
+</script>
+</body>
+</html>
