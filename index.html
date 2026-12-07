@@ -154,10 +154,10 @@
 
     <!-- ===== HOME ===== -->
     <section data-view="home" class="view">
-      <div class="relative overflow-hidden rounded-3xl bg-coal-900 p-6 text-white ring-1 ring-white/5 dark:bg-navy-800 lg:grid lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-10 lg:p-10">
+      <div class="relative overflow-hidden flex flex-col rounded-3xl bg-coal-900 p-6 text-white ring-1 ring-white/5 dark:bg-navy-800 lg:grid lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-10 lg:p-10">
 
         <!-- ===== Behind-the-scenes animation: creator editing the next episode ===== -->
-        <figure class="studio mb-6 lg:order-2 lg:mb-0" aria-label="ภาพประกอบเคลื่อนไหว: เบื้องหลังการตัดต่อคลิปตอนใหม่">
+        <figure class="studio order-3 mt-6 lg:order-2 lg:mt-0" aria-label="ภาพประกอบเคลื่อนไหว: เบื้องหลังการตัดต่อคลิปตอนใหม่">
           <div class="overflow-hidden rounded-2xl ring-1 ring-white/10">
           <svg viewBox="0 0 400 250" class="block w-full" role="img" aria-hidden="true">
             <!-- room -->
@@ -284,20 +284,20 @@
           </figcaption>
         </figure>
 
-        <div class="lg:order-1">
-        <div class="relative flex items-center gap-3">
+        <div class="contents lg:order-1 lg:block">
+        <div class="relative order-1 flex items-center gap-3">
           <img src="logo.png" alt="" aria-hidden="true" class="h-14 w-14 rounded-2xl ring-1 ring-white/10" width="56" height="56">
           <div>
             <div class="font-semibold">deepinside<span class="text-ember-500">.story</span></div>
             <div class="text-xs text-white/60">Support the channel</div>
           </div>
         </div>
-        <h1 class="relative mt-5 text-[28px] font-bold leading-tight lg:text-4xl">ขอบคุณที่รอดู<br>ตอนต่อไปด้วยกันนะ</h1>
-        <p class="relative mt-3 max-w-lg text-[15px] leading-relaxed text-white/80 lg:text-base">
+        <h1 class="relative order-2 mt-5 text-[28px] font-bold leading-tight lg:text-4xl">ขอบคุณที่รอดู<br>ตอนต่อไปด้วยกันนะ</h1>
+        <p class="relative order-4 mt-5 max-w-lg text-[15px] leading-relaxed text-white/80 lg:mt-3 lg:text-base">
           ทุกคอมเมนต์ ทุกการรอ คือแรงให้ทำต่อจริงๆ ถ้าอยากช่วยให้ตอนใหม่ออกไวขึ้น
           ร่วมสนับสนุนค่าเครื่องมือทำคลิปได้ที่นี่ จะเท่าไหร่ก็มีความหมายมาก
         </p>
-        <a href="#truemoney" class="btn relative mt-5 bg-ember-500 px-6 py-3.5 text-coal-900 hover:bg-ember-400">ร่วมสนับสนุนเลย <svg class="h-5 w-5"><use href="#i-right"/></svg></a>
+        <a href="#truemoney" class="btn relative order-5 mt-5 self-start bg-ember-500 px-6 py-3.5 text-coal-900 hover:bg-ember-400">ร่วมสนับสนุนเลย <svg class="h-5 w-5"><use href="#i-right"/></svg></a>
         </div>
       </div>
 
